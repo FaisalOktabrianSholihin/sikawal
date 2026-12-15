@@ -6,6 +6,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -28,5 +29,17 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /** Nama peran untuk ditampilkan, mis. "Anggota Satpam". */
+    protected function peranLabel(): Attribute
+    {
+        return Attribute::get(fn () => config("sikawal.peran.{$this->peran}.label", '-'));
+    }
+
+    /** Dipakai menu sidebar (kunci 'can') dan middleware 'izin:...'. */
+    public function bisa(string $izin): bool
+    {
+        return in_array($izin, config("sikawal.peran.{$this->peran}.izin", []), true);
     }
 }
