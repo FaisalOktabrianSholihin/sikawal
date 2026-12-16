@@ -29,24 +29,26 @@ return [
     'lime' => '#80b441',
 
     'user' => [
-        'role' => 'peran_label',
+        'role' => 'role.nama',
         'sub'  => 'regu',
         'sub_default' => '',
     ],
 
-    // 'can' dicocokkan dengan daftar izin per peran di config/sikawal.php
+    // 'can' dicocokkan dengan izin role pengguna (menu Role & Permission, daftar di config/sikawal.php)
     'menu' => [
-        ['label' => 'Dashboard', 'icon' => 'layout-dashboard', 'route' => 'dashboard', 'active' => ['dashboard'], 'can' => 'pantau'],
+        ['label' => 'Dashboard', 'icon' => 'layout-dashboard', 'route' => 'dashboard', 'active' => ['dashboard'], 'can' => 'dashboard.lihat'],
+        ['label' => 'Mulai Patroli', 'icon' => 'scan-qr-code', 'route' => 'petugas.beranda', 'active' => ['petugas.*'], 'can' => 'patroli.scan'],
 
-        ['type' => 'label', 'label' => 'Pengawasan', 'can' => 'pantau'],
-        ['label' => 'Log Patroli', 'icon' => 'footprints', 'route' => 'patroli.index', 'active' => ['patroli.*'], 'can' => 'pantau'],
-        ['label' => 'Temuan', 'icon' => 'siren', 'route' => 'temuan.index', 'active' => ['temuan.*'], 'can' => 'temuan'],
-        ['label' => 'Laporan', 'icon' => 'file-chart-column', 'route' => 'laporan.index', 'active' => ['laporan.*'], 'can' => 'laporan'],
+        ['type' => 'label', 'label' => 'Pengawasan', 'can' => ['log.lihat', 'temuan.lihat', 'laporan.lihat']],
+        ['label' => 'Log Patroli', 'icon' => 'footprints', 'route' => 'patroli.index', 'active' => ['patroli.*'], 'can' => 'log.lihat'],
+        ['label' => 'Temuan', 'icon' => 'siren', 'route' => 'temuan.index', 'active' => ['temuan.*'], 'can' => 'temuan.lihat'],
+        ['label' => 'Laporan', 'icon' => 'file-chart-column', 'route' => 'laporan.index', 'active' => ['laporan.*'], 'can' => 'laporan.lihat'],
 
-        ['type' => 'label', 'label' => 'Master data', 'can' => 'master'],
-        ['label' => 'Titik Patroli & QR', 'icon' => 'qr-code', 'route' => 'titik.index', 'active' => ['titik.*'], 'can' => 'master'],
-        ['label' => 'Pengguna', 'icon' => 'users', 'route' => 'pengguna.index', 'active' => ['pengguna.*'], 'can' => 'master'],
-        ['label' => 'Pengaturan', 'icon' => 'settings', 'route' => 'pengaturan.index', 'active' => ['pengaturan.*'], 'can' => 'master'],
+        ['type' => 'label', 'label' => 'Master data', 'can' => ['titik.lihat', 'pengguna.lihat', 'role.kelola', 'pengaturan.kelola']],
+        ['label' => 'Titik Patroli & QR', 'icon' => 'qr-code', 'route' => 'titik.index', 'active' => ['titik.*'], 'can' => 'titik.lihat'],
+        ['label' => 'Pengguna', 'icon' => 'users', 'route' => 'pengguna.index', 'active' => ['pengguna.*'], 'can' => 'pengguna.lihat'],
+        ['label' => 'Role & Permission', 'icon' => 'shield-check', 'route' => 'role.index', 'active' => ['role.*'], 'can' => 'role.kelola'],
+        ['label' => 'Pengaturan', 'icon' => 'settings', 'route' => 'pengaturan.index', 'active' => ['pengaturan.*'], 'can' => 'pengaturan.kelola'],
     ],
 
     // Panel kanan halaman login

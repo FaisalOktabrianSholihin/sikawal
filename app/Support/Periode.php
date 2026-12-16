@@ -24,7 +24,7 @@ class Periode
 
         return (object) [
             'dari' => $dari->startOfDay(), 'sampai' => $sampai->startOfDay(),
-            'shift' => is_string($shift) && DemoData::shift()->has($shift) ? $shift : null,
+            'shift' => is_string($shift) && Shift::semua()->has($shift) ? $shift : null,
             'titik' => $request->integer('titik') ?: null,
         ];
     }

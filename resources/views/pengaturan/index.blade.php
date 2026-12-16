@@ -32,10 +32,4 @@
     </x-ui.card>
     <x-ui.button icon="save">Simpan pengaturan</x-ui.button>
 </form>
-
-@if (config('sikawal.demo'))
-    <form method="POST" action="{{ route('pengaturan.reset') }}" class="mt-10 flex max-w-4xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-slate-300 p-5" data-judul="Reset data contoh?" data-confirm="Semua scan, temuan, titik, pengguna, dan pengaturan yang Anda ubah selama demo akan hilang." data-tombol="Reset">@csrf
-        <div class="text-sm"><b>Mode demo</b><p class="text-slate-600">Kembalikan semua data contoh ke keadaan awal.</p></div><x-ui.button variant="secondary" icon="rotate-ccw">Reset data contoh</x-ui.button>
-    </form>
-@endif
 @endsection

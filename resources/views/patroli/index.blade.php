@@ -21,7 +21,7 @@
                     $detail = [
                         'titik' => $s->titik->nama, 'waktu' => $s->waktu->translatedFormat('l, j F Y').' pukul '.$s->waktu->format('H.i'), 'petugas' => $s->petugas->name, 'shift' => $s->shift_label,
                         'gps' => $g['label'].($jarak ? ", {$jarak} dari titik" : '').($s->akurasi ? " (akurasi ±{$s->akurasi} m)" : ''), 'kondisi' => $s->status === 'temuan' ? 'Ada temuan' : 'Aman',
-                        'catatan' => $s->catatan ?: 'Tidak ada catatan', 'foto' => $s->foto ? route('foto', $s->foto) : null, 'temuan' => $s->status === 'temuan' ? route('temuan.show', $s->id) : null,
+                        'catatan' => $s->catatan ?: 'Tidak ada catatan', 'foto' => $s->foto ? route('foto', $s->foto) : null, 'temuan' => $s->temuan && auth()->user()->bisa('temuan.lihat') ? route('temuan.show', $s->temuan->id) : null,
                     ]; @endphp
                 <tr class="hover:bg-slate-50/70">
                     <td class="whitespace-nowrap px-5 py-3 tabular-nums"><span class="font-semibold">{{ $s->waktu->format('H.i') }}</span><span class="block text-xs text-slate-500">{{ $s->waktu->translatedFormat('j M Y') }}</span></td>

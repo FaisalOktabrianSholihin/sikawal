@@ -20,7 +20,7 @@
 <x-ui.sidebar />
 
 <div class="min-w-0 lg:pl-72">
-    <x-ui.topbar>@stack('topbar')<x-notifikasi /></x-ui.topbar>
+    <x-ui.topbar>@stack('topbar')@if (auth()->user()->bisa('temuan.lihat') && ! auth()->user()->harus_ganti_password)<x-notifikasi />@endif</x-ui.topbar>
     <main class="min-w-0 px-4 py-6 sm:px-8">
         @yield('content')
         <p class="mt-10 text-center text-xs text-slate-400">{{ config('ui.name') }} {{ config('ui.version') }} · © {{ date('Y') }}</p>

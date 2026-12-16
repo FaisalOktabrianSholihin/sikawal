@@ -13,7 +13,8 @@
                     <p class="text-brand-200">{{ $shift->tanggal->translatedFormat('l, j F Y') }}</p>
                     <h2 class="mt-1 text-3xl font-extrabold sm:text-4xl">Shift {{ $shift->label }}, <span class="whitespace-nowrap">{{ $shift->jam }}</span></h2>
                     <p class="mt-3 max-w-md text-brand-100">
-                        @if ($sisa)<strong class="text-white">{{ $sisa }} titik belum dicek.</strong> Shift berakhir {{ $shift->selesai_pada->diffForHumans(now(), ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2, 'minimumUnit' => 'minute', 'join' => ' ']) }} lagi.
+                        @if ($progres->isEmpty())<strong class="text-white">Belum ada titik patroli.</strong> Tambahkan lewat menu Titik Patroli & QR.
+                        @elseif ($sisa)<strong class="text-white">{{ $sisa }} titik belum dicek.</strong> Shift berakhir {{ $shift->selesai_pada->diffForHumans(now(), ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2, 'minimumUnit' => 'minute', 'join' => ' ']) }} lagi.
                         @else <strong class="text-white">Semua titik sudah dicek</strong> pada shift ini.@endif
                     </p>
                     <dl class="mt-6 text-sm"><dt class="text-brand-200">Petugas shift ini</dt>
@@ -39,18 +40,18 @@
                 </ul>
             </x-ui.card>
 
-            <x-ui.card title="Perlu ditindaklanjuti" :subtitle="$temuan->count().' temuan belum selesai'" icon="siren" color="rose" :flush="true" class="xl:col-span-2">
-                @forelse ($temuan->take(5) as $t)
+            <x-ui.card title="Perlu ditindaklanjuti" :subtitle="$jumlahTemuan.' temuan belum selesai'" icon="siren" color="rose" :flush="true" class="xl:col-span-2">
+                @forelse ($temuan as $t)
                     @php $st = config("sikawal.status_temuan.{$t->status}"); @endphp
-                    <a href="{{ route('temuan.show', $t->id) }}" class="block border-b border-slate-100 px-6 py-4 hover:bg-slate-50">
+                    <a @if (auth()->user()->bisa('temuan.lihat')) href="{{ route('temuan.show', $t->id) }}" @endif class="block border-b border-slate-100 px-6 py-4 hover:bg-slate-50">
                         <div class="flex items-center justify-between gap-3"><span class="truncate text-sm font-semibold">{{ $t->titik->nama }}</span><x-ui.badge :color="$st['warna']" dot>{{ $st['label'] }}</x-ui.badge></div>
                         <p class="mt-1 line-clamp-2 text-sm text-slate-600">{{ $t->catatan }}</p>
                         <p class="mt-1 text-xs text-slate-500">{{ $t->petugas->name }}, {{ $t->waktu->diffForHumans() }}</p>
                     </a>
                 @empty
-                    <x-ui.empty icon="shield-check" title="Semua temuan sudah selesai" />
+                    <x-ui.empty icon="shield-check" title="Tidak ada temuan yang menunggu" />
                 @endforelse
-                @if ($temuan->count() > 5)<a href="{{ route('temuan.index') }}" class="block px-6 py-3.5 text-center text-sm font-semibold text-brand-700 hover:bg-brand-50">Lihat semua</a>@endif
+                @if ($jumlahTemuan > 5 && auth()->user()->bisa('temuan.lihat'))<a href="{{ route('temuan.index') }}" class="block px-6 py-3.5 text-center text-sm font-semibold text-brand-700 hover:bg-brand-50">Lihat semua</a>@endif
             </x-ui.card>
         </div>
     </div>
@@ -65,11 +66,11 @@
         </x-ui.card>
         <x-ui.card title="Bulan ini" :subtitle="now()->translatedFormat('F Y').', shift yang sudah selesai'" icon="calendar-check" class="xl:col-span-2">
             <dl class="divide-y divide-slate-100 text-sm">
-                @foreach ([['Kelengkapan patroli', $desimal($bulan->persen).'%'], ['Titik dicek', number_format($bulan->tercek, 0, ',', '.').' dari '.number_format($bulan->target, 0, ',', '.')], ['Titik terlewat', number_format($bulan->terlewat, 0, ',', '.')], ['Temuan dilaporkan', $bulan->temuan->count()], ['Scan di luar radius atau tanpa GPS', $bulan->luar]] as [$l, $n])
+                @foreach ([['Kelengkapan patroli', $desimal($bulan->persen).'%'], ['Titik dicek', number_format($bulan->tercek, 0, ',', '.').' dari '.number_format($bulan->target, 0, ',', '.')], ['Titik terlewat', number_format($bulan->terlewat, 0, ',', '.')], ['Temuan dilaporkan', $bulanTemuan], ['Scan di luar radius atau tanpa GPS', $bulanLuar]] as [$l, $n])
                     <div class="flex items-baseline justify-between gap-4 py-3.5 first:pt-0"><dt class="text-slate-600">{{ $l }}</dt><dd class="{{ $loop->first ? 'text-2xl' : 'text-base' }} font-extrabold tabular-nums">{{ $n }}</dd></div>
                 @endforeach
             </dl>
-            <x-ui.button :href="route('laporan.index')" variant="secondary" icon="file-chart-column" class="mt-3 w-full">Buka laporan bulan ini</x-ui.button>
+            @if (auth()->user()->bisa('laporan.lihat'))<x-ui.button :href="route('laporan.index')" variant="secondary" icon="file-chart-column" class="mt-3 w-full">Buka laporan bulan ini</x-ui.button>@endif
         </x-ui.card>
     </div>
 </div>

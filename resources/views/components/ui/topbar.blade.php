@@ -28,9 +28,10 @@
         <div x-show="userMenu" x-cloak x-transition class="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
             <div class="border-b border-slate-100 px-4 py-3">
                 <div class="text-sm font-semibold">{{ $name }}</div>
-                <div class="truncate text-xs text-slate-500">{{ data_get($u, 'email', 'demo@example.com') }}</div>
+                <div class="truncate text-xs text-slate-500">{{ data_get($u, 'username') }}</div>
                 @if ($role)<span class="mt-2 inline-block rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-600">{{ $role }}</span>@endif
             </div>
+            <a href="{{ route('akun.index') }}" class="flex items-center gap-2 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"><i data-lucide="key-round" class="h-4 w-4"></i>Ganti password</a>
             <form method="POST" action="{{ $logout }}">@csrf
                 <button class="flex w-full items-center gap-2 px-4 py-3 text-sm font-medium text-rose-600 hover:bg-rose-50"><i data-lucide="log-out" class="h-4 w-4"></i>Keluar</button>
             </form>

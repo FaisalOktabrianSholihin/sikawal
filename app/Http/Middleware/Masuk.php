@@ -2,33 +2,32 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
-use App\Support\DemoData;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Pengganti sementara middleware 'auth'. Dalam mode demo, pengguna contoh dari session dipasang
- * sebagai auth()->user(), jadi Blade dan controller sudah memakai cara normal Laravel.
- * Saat login asli sudah jadi, ganti 'masuk' dengan 'auth' di routes/web.php.
- */
+/** Wajib login dengan akun aktif. Akun yang dinonaktifkan langsung keluar pada permintaan berikutnya. */
 class Masuk
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (config('sikawal.demo')) {
-            $data = DemoData::pengguna()->first(fn ($u) => $u->id === $request->session()->get('demo_user') && $u->aktif);
-            if ($data) {
-                Auth::setUser((new User)->forceFill((array) $data));
-            }
-        }
+        $user = $request->user();
 
-        if (! Auth::check()) {
+        if ($user && ! $user->aktif) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $user = null;
+        }
+        if (! $user) {
             return $request->expectsJson()
                 ? response()->json(['pesan' => 'Sesi berakhir. Silakan masuk kembali.'], 401)
-                : redirect()->route('login');
+                : redirect()->guest(route('login'));
+        }
+        if ($user->harus_ganti_password && ! $request->routeIs('akun.*')) {
+            return $request->expectsJson()
+                ? response()->json(['pesan' => 'Ganti password Anda dulu.'], 403)
+                : redirect()->route('akun.index');
         }
 
         return $next($request);

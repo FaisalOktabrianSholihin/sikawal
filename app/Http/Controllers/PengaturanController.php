@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\DemoData;
+use App\Models\Pengaturan;
+use App\Support\Shift;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class PengaturanController extends Controller
 {
     public function index()
     {
-        return view('pengaturan.index', ['atur' => DemoData::pengaturan(), 'shift' => DemoData::shift()]);
+        return view('pengaturan.index', ['atur' => Pengaturan::semua(), 'shift' => Shift::semua()]);
     }
 
     public function simpan(Request $request)
@@ -23,17 +24,26 @@ class PengaturanController extends Controller
             'ttd' => 'required|array|size:3', 'ttd.*.peran' => 'required|string|max:40', 'ttd.*.nama' => 'nullable|string|max:80', 'ttd.*.jabatan' => 'required|string|max:80',
         ], ['required' => 'Wajib diisi.', 'date_format' => 'Format jam tidak sesuai.', 'different' => 'Jam mulai dan selesai tidak boleh sama.', 'radius.*' => 'Isi radius 5 sampai 500 meter.', 'max' => 'Maksimal :max karakter.']);
 
-        DemoData::simpan('pengaturan', [...$data, 'radius' => (int) $data['radius'], 'foto_wajib' => $request->boolean('foto_wajib'), 'ttd' => array_values($data['ttd'])]);
+        $this->periksaJamShift($data['shift']);
+
+        Pengaturan::simpan([...$data, 'radius' => (int) $data['radius'], 'foto_wajib' => $request->boolean('foto_wajib'), 'ttd' => array_values($data['ttd'])]);
 
         return back()->with('sukses', 'Pengaturan disimpan.');
     }
 
-    public function resetDemo()
+    /** Shift harus berurutan pagi, siang, malam dan tidak saling menimpa. Jeda antar shift boleh. */
+    private function periksaJamShift(array $shift): void
     {
-        abort_unless(config('sikawal.demo'), 404);
-        DemoData::reset();
-        Storage::disk('local')->deleteDirectory('patroli');
-
-        return back()->with('sukses', 'Data contoh dikembalikan ke awal.');
+        $menit = fn (string $jam) => (int) substr($jam, 0, 2) * 60 + (int) substr($jam, 3, 2);
+        $awal = $menit($shift['pagi']['mulai']);
+        $akhir = 0;
+        foreach (['pagi', 'siang', 'malam'] as $k) {
+            $mulai = ($menit($shift[$k]['mulai']) - $awal + 1440) % 1440;
+            $lama = ($menit($shift[$k]['selesai']) - $menit($shift[$k]['mulai']) + 1440) % 1440;
+            if ($mulai < $akhir || $mulai + $lama > 1440) {
+                throw ValidationException::withMessages(["shift.{$k}.mulai" => "Jam shift {$k} bertabrakan dengan shift lain."]);
+            }
+            $akhir = $mulai + $lama;
+        }
     }
 }

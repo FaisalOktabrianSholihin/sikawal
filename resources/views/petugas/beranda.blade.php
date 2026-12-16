@@ -13,7 +13,7 @@
             <span class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white">Scan</span>
         </a>
     @else
-        <p class="rounded-2xl bg-white/10 p-4 text-center font-semibold">Semua titik sudah dicek.</p>
+        <p class="rounded-2xl bg-white/10 p-4 text-center font-semibold">{{ $progres->isEmpty() ? 'Belum ada titik patroli. Hubungi admin.' : 'Semua titik sudah dicek.' }}</p>
     @endif
 </section>
 

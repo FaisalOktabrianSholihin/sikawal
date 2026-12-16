@@ -37,11 +37,11 @@
     </label>
     <p x-show="gps==='gagal'" x-cloak class="mt-3 text-sm text-rose-700">Lokasi tidak terbaca. Nyalakan GPS dan izinkan akses lokasi untuk situs ini. <button type="button" @click="lacak()" class="font-bold underline">Coba lagi</button></p>
 
-    @if (config('sikawal.demo') && $sisa->isNotEmpty())
+    @if ($simulasi->isNotEmpty())
         <div class="mt-6 rounded-2xl border border-dashed border-brand-300 bg-brand-50/60 p-4">
-            <label for="simulasi" class="text-sm font-semibold text-brand-900">Mode demo: simulasi scan tanpa stiker QR</label>
+            <label for="simulasi" class="text-sm font-semibold text-brand-900">Uji coba: simulasi scan tanpa stiker QR</label>
             <div class="mt-3 flex gap-2">
-                <select id="simulasi" x-ref="simulasi" class="field min-w-0">@foreach ($sisa as $t)<option value="SIKAWAL:{{ $t->token }}" data-lat="{{ $t->lat }}" data-lng="{{ $t->lng }}">{{ $t->nama }}</option>@endforeach</select>
+                <select id="simulasi" x-ref="simulasi" class="field min-w-0">@foreach ($simulasi as $t)<option value="SIKAWAL:{{ $t->token }}" data-lat="{{ $t->lat }}" data-lng="{{ $t->lng }}">{{ $t->nama }}</option>@endforeach</select>
                 <button type="button" @click="simulasi()" class="shrink-0 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white">Simulasikan</button>
             </div>
         </div>
@@ -52,7 +52,7 @@
 @push('scripts')
 <script>
 document.addEventListener('alpine:init', () => Alpine.data('pemindai', ({ url }) => ({
-    kamera: 'tunggu', alasan: '', gps: 'cari', pos: {}, sibuk: false, pesan: '', titik: '', adaSenter: false, senterNyala: false, track: null, pantau: null,
+    kamera: 'tunggu', alasan: '', gps: 'cari', pos: {}, sibuk: false, pesan: '', titik: '', adaSenter: false, senterNyala: false, track: null, pantau: null, tolak: '', tunggu: 0,
 
     mulai() { this.lacak(); this.bukaKamera(); },
 
@@ -88,7 +88,7 @@ document.addEventListener('alpine:init', () => Alpine.data('pemindai', ({ url })
         const v = this.$refs.video;
         if (!this.sibuk && !this.pesan && v.videoWidth) {
             const isi = this.baca(v, v.videoWidth, v.videoHeight, 720);
-            if (isi) this.kirim(isi);
+            if (isi && !(isi === this.tolak && Date.now() < this.tunggu)) this.kirim(isi);
         }
         setTimeout(() => this.putar(), 160);
     },
@@ -122,10 +122,11 @@ document.addEventListener('alpine:init', () => Alpine.data('pemindai', ({ url })
             if (r.ok && d.url) { this.titik = d.titik; location.href = d.url; return; }
             this.pesan = d.pesan || (r.status === 419 ? 'Sesi berakhir. Muat ulang halaman ini.' : 'QR tidak bisa diperiksa. Coba lagi.');
         } catch (e) { this.pesan = 'Tidak ada sambungan internet. Cari sinyal, lalu pindai lagi.'; }
-        this.sibuk = false;
+        this.tolak = token; this.sibuk = false;
     },
 
-    lagi() { this.pesan = ''; },
+    // QR yang baru ditolak diabaikan 4 detik, memberi waktu untuk mengarahkan kamera ke QR lain
+    lagi() { this.pesan = ''; this.tunggu = Date.now() + 4000; },
     destroy() { this.track && this.track.stop(); },
 })));
 // Kembali dengan tombol Back: muat ulang agar kamera dan status segar

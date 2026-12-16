@@ -6,10 +6,10 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Pemakaian di rute: ->middleware('izin:laporan'). Daftar izin ada di config/sikawal.php. */
+/** ->middleware('izin:laporan.lihat'). Beberapa izin dipisah koma berarti cukup punya salah satu. */
 class Izin
 {
-    public function handle(Request $request, Closure $next, string $izin): Response
+    public function handle(Request $request, Closure $next, string ...$izin): Response
     {
         $user = $request->user();
 
@@ -20,6 +20,6 @@ class Izin
             abort(403, 'Akun ini tidak punya akses.');
         }
 
-        return redirect()->route(config("sikawal.peran.{$user->peran}.beranda"))->with('gagal', 'Akun Anda tidak punya akses ke halaman tersebut.');
+        return redirect()->route($user->beranda())->with('gagal', 'Akun Anda tidak punya akses ke halaman tersebut.');
     }
 }

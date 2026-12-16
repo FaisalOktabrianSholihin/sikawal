@@ -24,11 +24,11 @@
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div class="flex flex-wrap items-start justify-between gap-5">
             <div><h2 class="text-xl font-extrabold">{{ $rentang }}</h2><p class="mt-1 text-sm text-slate-500">{{ $namaShift }}, {{ mb_strtolower($namaTitik) === 'semua titik' ? 'semua titik' : $namaTitik }}</p></div>
-            <div class="flex flex-wrap items-center gap-3">
+            @if (auth()->user()->bisa('laporan.ekspor'))<div class="flex flex-wrap items-center gap-3">
                 <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-600"><input type="checkbox" x-model="lampiran" class="h-4 w-4 accent-brand-700">Sertakan log tiap scan</label>
                 <x-ui.button type="button" icon="file-text" @click="$store.preview.open({ url: pdf(), title: 'Laporan patroli' })">Pratinjau PDF</x-ui.button>
                 <x-ui.button type="button" variant="secondary" icon="sheet" @click="excel()" ::disabled="proses"><span x-text="proses ? 'Menyiapkan…' : 'Unduh Excel'"></span></x-ui.button>
-            </div>
+            </div>@endif
         </div>
         <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-slate-100 pt-6 sm:grid-cols-3 lg:grid-cols-5">
             @foreach ([['Kelengkapan', $persen($r->persen)], ['Titik wajib dicek', $angka($r->target)], ['Sudah dicek', $angka($r->tercek)], ['Terlewat', $angka($r->terlewat)], ['Temuan', $angka($r->temuan->count())]] as [$l, $n])
@@ -60,15 +60,6 @@
 @endsection
 
 @push('scripts')
-@php
-    $lembar = [
-        'Ringkasan' => [['LAPORAN PATROLI SIKAWAL'], ['Periode', $rentang], ['Shift', $namaShift], ['Titik', $namaTitik], [], ['Kelengkapan (%)', $r->persen], ['Titik wajib dicek', $r->target], ['Sudah dicek', $r->tercek], ['Terlewat', $r->terlewat], ['Temuan', $r->temuan->count()], ['GPS bermasalah', $r->luar]],
-        'Rekap Titik' => [['Kode', 'Titik', 'Area', 'Wajib', 'Dicek', 'Terlewat', 'Kelengkapan (%)', 'Temuan'], ...$r->perTitik->map(fn ($b) => [$b->titik->kode, $b->titik->nama, $b->titik->area, $b->target, $b->tercek, $b->terlewat, $b->persen, $b->temuan])],
-        'Rekap Petugas' => [['NIP', 'Petugas', 'Shift dijalani', 'Scan', 'Temuan', 'GPS bermasalah'], ...$r->perPetugas->map(fn ($b) => [$b->petugas->nip, $b->petugas->name, $b->hari, $b->scan, $b->temuan, $b->luar])],
-        'Temuan' => [['Nomor', 'Waktu', 'Titik', 'Jenis', 'Bahaya', 'Uraian', 'Petugas', 'Status', 'Tindak lanjut terakhir'], ...$r->temuan->map(fn ($t) => [$t->kode, $t->waktu->format('Y-m-d H:i'), $t->titik->nama, $t->kategori, config("sikawal.tingkat.{$t->tingkat}.label"), $t->catatan, $t->petugas->name, config("sikawal.status_temuan.{$t->status}.label"), $t->riwayat->last()->catatan])],
-        'Log Scan' => [['Tanggal shift', 'Waktu scan', 'Shift', 'Kode', 'Titik', 'Petugas', 'Kondisi', 'Lokasi', 'Jarak (m)', 'Catatan'], ...$r->scan->map(fn ($s) => [$s->tanggal->format('Y-m-d'), $s->waktu->format('Y-m-d H:i'), $s->shift_label, $s->titik->kode, $s->titik->nama, $s->petugas->name, $s->status === 'temuan' ? 'Ada temuan' : 'Aman', config("sikawal.gps.{$s->gps}.label"), $s->jarak, $s->catatan])],
-    ];
-@endphp
 <script>
 document.addEventListener('alpine:init', () => Alpine.data('laporan', () => ({
     lampiran: false, proses: false,
@@ -76,11 +67,13 @@ document.addEventListener('alpine:init', () => Alpine.data('laporan', () => ({
     async excel() {
         this.proses = true;
         try {
+            const jawab = await fetch(@js(route('laporan.excel', $query)), { headers: { Accept: 'application/json' } });
+            if (!jawab.ok) throw new Error(jawab.status);
             if (!window.XLSX) await new Promise((ok, gagal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js'; s.onload = ok; s.onerror = gagal; document.head.append(s); });
-            const isi = @json($lembar), wb = XLSX.utils.book_new();
+            const isi = await jawab.json(), wb = XLSX.utils.book_new();
             for (const [nama, baris] of Object.entries(isi)) {
                 const ws = XLSX.utils.aoa_to_sheet(baris);
-                ws['!cols'] = (baris[nama === 'Ringkasan' ? 5 : 0]).map((_, i) => ({ wch: Math.min(60, Math.max(...baris.map(b => String(b[i] ?? '').length)) + 2) }));
+                ws['!cols'] = (baris[nama === 'Ringkasan' ? 6 : 0]).map((_, i) => ({ wch: Math.min(60, Math.max(...baris.map(b => String(b[i] ?? '').length)) + 2) }));
                 if (nama !== 'Ringkasan') ws['!autofilter'] = { ref: ws['!ref'] };
                 XLSX.utils.book_append_sheet(wb, ws, nama);
             }

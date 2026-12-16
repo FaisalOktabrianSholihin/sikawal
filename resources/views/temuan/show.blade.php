@@ -12,7 +12,7 @@
         @if ($t->foto)
             <a href="{{ route('foto', $t->foto) }}" target="_blank"><img src="{{ route('foto', $t->foto) }}" alt="Foto bukti temuan" class="mt-5 w-full rounded-xl"></a>
         @else
-            <div class="mt-5 grid place-items-center rounded-xl bg-slate-100 py-14 text-sm text-slate-500"><span class="flex items-center gap-2"><i data-lucide="image-off" class="h-5 w-5"></i>Data contoh, tanpa foto</span></div>
+            <div class="mt-5 grid place-items-center rounded-xl bg-slate-100 py-14 text-sm text-slate-500"><span class="flex items-center gap-2"><i data-lucide="image-off" class="h-5 w-5"></i>Tidak ada foto</span></div>
         @endif
         <dl class="mt-6 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
             @foreach (['Jenis' => $t->kategori, 'Titik' => "{$t->titik->nama} ({$t->titik->kode})", 'Petugas' => $t->petugas->name, 'Shift' => $t->shift_label, 'Waktu' => $t->waktu->translatedFormat('l, j F Y').' pukul '.$t->waktu->format('H.i'), 'Lokasi' => $g['label'].($t->jarak !== null ? ', '.number_format($t->jarak, 0, ',', '.').' m dari titik' : '')] as $l => $v)
@@ -22,7 +22,7 @@
     </x-ui.card>
 
     <div class="space-y-6 lg:col-span-2">
-        @if ($t->status !== 'selesai')
+        @if ($t->status !== 'selesai' && auth()->user()->bisa('temuan.tindak'))
             <x-ui.card title="Catat tindak lanjut" icon="wrench">
                 <form method="POST" action="{{ route('temuan.tindak', $t->id) }}" class="flex flex-col gap-4">@csrf
                     <x-ui.field label="Tindakan" name="catatan"><textarea id="catatan" name="catatan" rows="3" maxlength="1000" required class="field" placeholder="Contoh: sudah diteruskan ke teknisi, dijadwalkan sore ini.">{{ old('catatan') }}</textarea></x-ui.field>

@@ -65,10 +65,10 @@
     <div class="ttd">@foreach ($atur['ttd'] as $x)<div>{{ $x['peran'] }},<div class="ruang"></div><div class="nama">{{ $x['nama'] }}</div>{{ $x['jabatan'] }}</div>@endforeach</div>
     <p class="ket" style="margin-top:10mm">Dibuat dari SIKAWAL pada {{ now()->translatedFormat('j F Y') }} pukul {{ now()->format('H.i') }} oleh {{ auth()->user()->name }}.</p>
 
-    @if ($lampiran)
+    @if ($scan)
         <div class="lampiran"><h2>Lampiran. Log scan</h2>
         <table style="font-size:8.5pt"><thead><tr><th>Waktu scan</th><th>Shift</th><th>Titik</th><th>Petugas</th><th>Lokasi</th><th>Kondisi</th></tr></thead>
-            <tbody>@foreach ($r->scan->reverse() as $s)<tr><td>{{ $s->waktu->format('d/m/Y H.i') }}</td><td>{{ $s->shift_label }}</td><td>{{ $s->titik->nama }}</td><td>{{ $s->petugas->name }}</td><td>{{ config("sikawal.gps.{$s->gps}.label") }}{{ $s->jarak !== null ? ', '.$angka($s->jarak).' m' : '' }}</td><td>{{ $s->status === 'temuan' ? 'Ada temuan' : 'Aman' }}</td></tr>@endforeach</tbody></table></div>
+            <tbody>@foreach ($scan as $s)<tr><td>{{ $s->waktu->format('d/m/Y H.i') }}</td><td>{{ $s->shift_label }}</td><td>{{ $s->titik->nama }}</td><td>{{ $s->petugas->name }}</td><td>{{ config("sikawal.gps.{$s->gps}.label") }}{{ $s->jarak !== null ? ', '.$angka($s->jarak).' m' : '' }}</td><td>{{ $s->status === 'temuan' ? 'Ada temuan' : 'Aman' }}</td></tr>@endforeach</tbody></table></div>
     @endif
 </div>
 </body>

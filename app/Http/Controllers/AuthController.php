@@ -2,22 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\DemoData;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AuthController extends Controller
 {
     public function form(Request $request)
     {
-        $demo = config('sikawal.demo');
-        $aktif = $demo ? DemoData::pengguna()->firstWhere('id', $request->session()->get('demo_user')) : null;
-        if ($aktif && $aktif->aktif) {
-            return redirect()->route(config("sikawal.peran.{$aktif->peran}.beranda"));
-        }
-
-        return view('auth.login', [
-            'contoh' => $demo ? collect(['satpam', 'danru', 'admin'])->map(fn ($p) => DemoData::pengguna()->where('aktif', true)->firstWhere('peran', $p))->filter() : collect(),
-        ]);
+        return $request->user() ? redirect()->route($request->user()->beranda()) : view('auth.login');
     }
 
     public function masuk(Request $request)
@@ -26,24 +19,30 @@ class AuthController extends Controller
             ['username' => 'required|string|max:60', 'password' => 'required|string|max:200'],
             ['username.required' => 'Isi username atau NIP.', 'password.required' => 'Isi password.'],
         );
+        $salah = fn (string $pesan) => back()->withInput($request->only('username'))->withErrors(['username' => $pesan]);
 
-        // TODO backend: ganti blok ini dengan Auth::attempt().
-        $user = config('sikawal.demo')
-            ? DemoData::pengguna()->first(fn ($u) => $u->aktif && in_array(strtolower($data['username']), [strtolower($u->username), strtolower($u->nip)], true))
-            : null;
-
-        if (! $user || ! hash_equals(config('sikawal.demo_password'), $data['password'])) {
-            return back()->withInput($request->only('username'))->withErrors(['username' => 'Username/NIP atau password salah.']);
+        // Dibatasi per akun, bukan per IP saja, karena semua HP satpam biasanya memakai satu jaringan kantor
+        $kunci = 'login:'.sha1(mb_strtolower($data['username']).'|'.$request->ip());
+        if (RateLimiter::tooManyAttempts($kunci, 5)) {
+            return $salah('Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.');
         }
 
-        $request->session()->regenerate();
-        $request->session()->put('demo_user', $user->id);
+        foreach (['username', 'nip'] as $kolom) {
+            if (Auth::attempt([$kolom => $data['username'], 'password' => $data['password'], 'aktif' => true], $request->boolean('remember'))) {
+                RateLimiter::clear($kunci);
+                $request->session()->regenerate();
 
-        return redirect()->route(config("sikawal.peran.{$user->peran}.beranda"));
+                return redirect()->route($request->user()->beranda());
+            }
+        }
+        RateLimiter::hit($kunci, 60);
+
+        return $salah('Username/NIP atau password salah.');
     }
 
     public function keluar(Request $request)
     {
+        Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
