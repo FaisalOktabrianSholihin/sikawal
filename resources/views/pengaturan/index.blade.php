@@ -4,12 +4,18 @@
 
 @section('content')
 <form method="POST" action="{{ route('pengaturan.update') }}" class="max-w-4xl flex flex-col gap-6">@csrf @method('PUT')
-    <x-ui.card title="Jam shift" icon="clock">
-        <div class="space-y-4">
+    <x-ui.card title="Jam shift dan jumlah pengecekan" subtitle="Berapa kali setiap titik wajib dicek per shift. Jamnya bebas selama shift berjalan." icon="clock">
+        @php $putaran = old('putaran', \App\Models\Pengaturan::putaranSekarang()); @endphp
+        <div class="space-y-5">
+            <div class="hidden grid-cols-[5rem_1fr_1fr_6rem] gap-4 text-xs font-semibold text-slate-500 sm:grid"><span>Shift</span><span>Mulai</span><span>Selesai</span><span>Cek per titik</span></div>
             @foreach ($shift as $s)
-                <div class="grid grid-cols-[5rem_1fr_1fr] items-center gap-4"><span class="flex items-center gap-2 font-semibold"><i data-lucide="{{ $s->icon }}" class="h-4 w-4 text-brand-600"></i>{{ $s->label }}</span>
-                    @foreach (['mulai' => 'Mulai', 'selesai' => 'Selesai'] as $k => $l)<div><input type="time" name="shift[{{ $s->key }}][{{ $k }}]" value="{{ old("shift.{$s->key}.{$k}", $s->{$k}) }}" required aria-label="{{ $l }} shift {{ $s->label }}" class="field">@error("shift.{$s->key}.{$k}")<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror</div>@endforeach</div>
+                <div>
+                <div class="grid grid-cols-[5rem_1fr_1fr_5rem] items-center gap-3 sm:grid-cols-[5rem_1fr_1fr_6rem] sm:gap-4"><span class="flex items-center gap-2 font-semibold"><i data-lucide="{{ $s->icon }}" class="h-4 w-4 text-brand-600"></i>{{ $s->label }}</span>
+                    @foreach (['mulai' => 'Mulai', 'selesai' => 'Selesai'] as $k => $l)<div><input type="time" name="shift[{{ $s->key }}][{{ $k }}]" value="{{ old("shift.{$s->key}.{$k}", $s->{$k}) }}" required aria-label="{{ $l }} shift {{ $s->label }}" class="field">@error("shift.{$s->key}.{$k}")<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror</div>@endforeach
+                    <div><input type="number" name="putaran[{{ $s->key }}]" value="{{ $putaran[$s->key] }}" min="1" max="6" required aria-label="Jumlah cek per titik shift {{ $s->label }}" class="field">@error("putaran.{$s->key}")<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror</div></div>
+                </div>
             @endforeach
+            <p class="rounded-xl bg-brand-50 p-3 text-sm text-brand-900">Perubahan jumlah cek berlaku mulai shift berikutnya. Laporan bulan lalu tetap memakai jumlah yang berlaku saat itu.</p>
         </div>
     </x-ui.card>
 

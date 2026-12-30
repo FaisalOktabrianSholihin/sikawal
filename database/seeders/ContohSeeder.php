@@ -13,7 +13,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Data contoh untuk mencoba aplikasi: 10 titik, 7 pengguna, dan riwayat patroli 45 hari.
+ * Data contoh untuk mencoba aplikasi: 10 titik, 7 pengguna, dan riwayat patroli 45 hari (sesuai jumlah putaran di Pengaturan).
  *   php artisan db:seed --class=ContohSeeder
  * Untuk menghapusnya sebelum dipakai sungguhan:
  *   php artisan migrate:fresh --seed
@@ -71,22 +71,27 @@ class ContohSeeder extends Seeder
                 }
                 $petugas = $satpam[($tgl->dayOfYear + $si * 2) % $satpam->count()];
                 $patroli = Patroli::create(['user_id' => $petugas->id, 'tanggal' => $tgl, 'shift' => $key, 'mulai' => $j->mulai_pada, 'selesai' => $j->selesai_pada]);
-                $langkah = $j->mulai_pada->diffInSeconds($j->selesai_pada) * 0.7 / $titik->count();
-                foreach ($titik as $i => $t) {
-                    if (mt_rand(1, 1000) <= 30) {
-                        continue;   // terlewat
-                    }
-                    $temuan = mt_rand(1, 1000) <= 20;
-                    $luar = ! $temuan && mt_rand(1, 1000) <= 25;
-                    $waktu = $j->mulai_pada->copy()->addSeconds((int) ($langkah * ($i + 0.3)) + mt_rand(0, (int) ($langkah * 0.6)));
-                    $isi = self::TEMUAN[mt_rand(0, count(self::TEMUAN) - 1)];
-                    $scan = Scan::create([
-                        'patroli_id' => $patroli->id, 'titik_id' => $t->id, 'user_id' => $petugas->id, 'tanggal' => $tgl, 'shift' => $key, 'waktu' => $waktu,
-                        'status' => $temuan ? 'temuan' : 'aman', 'catatan' => $temuan ? $isi[2] : null,
-                        'lat' => $t->lat, 'lng' => $t->lng, 'akurasi' => mt_rand(4, 14), 'jarak' => $luar ? mt_rand(38, 95) : mt_rand(1, 24), 'gps' => $luar ? 'luar' : 'valid',
-                    ]);
-                    if ($temuan) {
-                        $this->temuan($scan, $isi, $danru);
+                // Cek dibuat menyebar sepanjang shift, satu keliling per cek
+                $per = $j->mulai_pada->diffInSeconds($j->selesai_pada) / $j->jumlah_putaran;
+                foreach (range(1, $j->jumlah_putaran) as $ke) {
+                    $awalKeliling = $j->mulai_pada->copy()->addSeconds((int) (($ke - 1) * $per));
+                    $langkah = $per * 0.7 / $titik->count();
+                    foreach ($titik as $i => $t) {
+                        if (mt_rand(1, 1000) <= 30) {
+                            continue;   // terlewat
+                        }
+                        $temuan = mt_rand(1, 1000) <= 8;
+                        $luar = ! $temuan && mt_rand(1, 1000) <= 25;
+                        $waktu = $awalKeliling->copy()->addSeconds((int) ($langkah * ($i + 0.3)) + mt_rand(0, (int) ($langkah * 0.6)));
+                        $isi = self::TEMUAN[mt_rand(0, count(self::TEMUAN) - 1)];
+                        $scan = Scan::create([
+                            'patroli_id' => $patroli->id, 'titik_id' => $t->id, 'user_id' => $petugas->id, 'tanggal' => $tgl, 'shift' => $key, 'putaran' => $ke, 'waktu' => $waktu,
+                            'status' => $temuan ? 'temuan' : 'aman', 'catatan' => $temuan ? $isi[2] : null,
+                            'lat' => $t->lat, 'lng' => $t->lng, 'akurasi' => mt_rand(4, 14), 'jarak' => $luar ? mt_rand(38, 95) : mt_rand(1, 24), 'gps' => $luar ? 'luar' : 'valid',
+                        ]);
+                        if ($temuan) {
+                            $this->temuan($scan, $isi, $danru);
+                        }
                     }
                 }
             }

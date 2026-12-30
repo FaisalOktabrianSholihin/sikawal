@@ -38,6 +38,21 @@ class Pengaturan extends Model
         app()->forgetInstance(self::CACHE);
     }
 
+    /** Jumlah putaran yang berlaku untuk shift yang dimulai pada waktu tertentu. */
+    public static function jumlahPutaran(string $shift, \DateTimeInterface $mulai): int
+    {
+        $berlaku = collect(self::semua()['putaran'])->sortBy('berlaku')->last(fn ($p) => $p['berlaku'] <= $mulai->format('Y-m-d H:i:s'))
+            ?? collect(self::semua()['putaran'])->sortBy('berlaku')->first();
+
+        return max(1, (int) ($berlaku[$shift] ?? 1));
+    }
+
+    /** Jumlah putaran yang berlaku mulai sekarang: ['pagi' => 2, ...]. */
+    public static function putaranSekarang(): array
+    {
+        return collect(['pagi', 'siang', 'malam'])->mapWithKeys(fn ($k) => [$k => self::jumlahPutaran($k, now())])->all();
+    }
+
     private static function bawaan(): array
     {
         return [
@@ -48,6 +63,9 @@ class Pengaturan extends Model
                 'siang' => ['mulai' => '14:00', 'selesai' => '22:00'],
                 'malam' => ['mulai' => '22:00', 'selesai' => '06:00'],
             ],
+            // Berapa kali setiap titik dicek per shift. Riwayatnya disimpan supaya laporan bulan lalu
+            // tetap memakai jumlah yang berlaku saat itu. Entri terakhir = yang berlaku sekarang.
+            'putaran' => [['berlaku' => '2000-01-01 00:00:00', 'pagi' => 2, 'siang' => 2, 'malam' => 3]],
             'radius' => 30,
             'mode_gps' => 'tandai',   // tandai | tolak
             'foto_wajib' => false,

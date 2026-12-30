@@ -28,6 +28,7 @@
 </div>
 
 <x-ui.dialogs />
+<x-pasang-petunjuk />
 <x-ui.preview-modal />
 @stack('modals')
 

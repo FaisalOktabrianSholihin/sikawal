@@ -22,12 +22,35 @@ class Patroli extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    /** Patroli yang sedang dijalankan. Berakhir sendiri setelah jam shift + toleransi. */
+    /** Diisi bila patroli baru saja dipindahkan otomatis dari shift lain (nama shift lama). */
+    public ?string $pindahDari = null;
+
+    /**
+     * Patroli yang sedang dijalankan. Bila jam shiftnya sudah lewat (mis. shift pagi, sekarang 15.00),
+     * patroli otomatis ditutup dan dilanjutkan ke shift yang sedang berjalan (shift siang).
+     */
     public static function aktif(User $user): ?self
     {
         $p = self::where('user_id', $user->id)->whereNull('selesai')->latest('mulai')->first();
+        if (! $p || now() < $p->jadwal()->selesai_pada) {
+            return $p;
+        }
+        $baru = self::mulaiShift($user, Shift::sekarang());
+        $baru->pindahDari = $p->shift !== $baru->shift || ! $p->tanggal->equalTo($baru->tanggal) ? $p->shift : null;
 
-        return $p && now() <= $p->jadwal()->selesai_pada->copy()->addMinutes(config('sikawal.toleransi_menit')) ? $p : null;
+        return $baru;
+    }
+
+    /** Patroli yang sedang berjalan; bila belum ada, langsung dimulai pada shift sesuai jam sekarang. */
+    public static function aktifAtauMulai(User $user): self
+    {
+        return self::aktif($user) ?? self::mulaiShift($user, Shift::sekarang());
+    }
+
+    /** Pesan untuk petugas setelah patroli dipindahkan otomatis. */
+    public function pesanPindah(): ?string
+    {
+        return $this->pindahDari ? 'Shift '.ucfirst($this->pindahDari)." sudah selesai. Patroli Anda otomatis dilanjutkan ke shift {$this->shift_label}." : null;
     }
 
     public static function mulaiShift(User $user, object $jadwal): self

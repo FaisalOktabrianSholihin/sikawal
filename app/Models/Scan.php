@@ -14,9 +14,9 @@ class Scan extends Model
 
     protected $table = 'scan';
 
-    protected $fillable = ['patroli_id', 'titik_id', 'user_id', 'tanggal', 'shift', 'waktu', 'status', 'catatan', 'foto', 'lat', 'lng', 'akurasi', 'jarak', 'gps'];
+    protected $fillable = ['patroli_id', 'titik_id', 'user_id', 'tanggal', 'shift', 'putaran', 'waktu', 'status', 'catatan', 'foto', 'lat', 'lng', 'akurasi', 'jarak', 'gps'];
 
-    protected $casts = ['waktu' => 'datetime', 'lat' => 'float', 'lng' => 'float', 'akurasi' => 'integer', 'jarak' => 'integer'];
+    protected $casts = ['waktu' => 'datetime', 'lat' => 'float', 'lng' => 'float', 'putaran' => 'integer', 'akurasi' => 'integer', 'jarak' => 'integer'];
 
     public function titik(): BelongsTo
     {

@@ -41,5 +41,7 @@
             </span>
         </button>
     </form>
+
+    <x-pasang-aplikasi class="mt-8" />
 </div>
 @endsection

@@ -42,8 +42,9 @@
     <h2>A. Ringkasan</h2>
     <table><tbody>
         <tr><th style="width:32%">Cakupan</th><td colspan="3">{{ $namaShift }}, {{ $f->titik ? $namaTitik : 'semua titik' }}</td></tr>
-        <tr><th>Titik wajib dicek</th><td>{{ $angka($r->target) }}</td><th style="width:25%">Kelengkapan</th><td><b>{{ $persen($r->persen) }}</b></td></tr>
-        <tr><th>Sudah dicek</th><td>{{ $angka($r->tercek) }}</td><th>Terlewat</th><td>{{ $angka($r->terlewat) }}</td></tr>
+        <tr><th>Pengecekan per shift</th><td colspan="3">{{ $putaranTeks }}</td></tr>
+        <tr><th>Pengecekan wajib</th><td>{{ $angka($r->target) }}</td><th style="width:25%">Kelengkapan</th><td><b>{{ $persen($r->persen) }}</b></td></tr>
+        <tr><th>Pengecekan dilakukan</th><td>{{ $angka($r->tercek) }}</td><th>Terlewat</th><td>{{ $angka($r->terlewat) }}</td></tr>
         <tr><th>Temuan dilaporkan</th><td>{{ $r->temuan->count() }}, selesai {{ $r->temuan->where('status', 'selesai')->count() }}</td><th>GPS bermasalah</th><td>{{ $angka($r->luar) }} scan</td></tr>
     </tbody></table>
 
@@ -52,7 +53,7 @@
         <tbody>@foreach ($r->perTitik as $b)<tr><td>{{ $b->titik->kode }}</td><td>{{ $b->titik->nama }}</td><td class="n">{{ $b->target }}</td><td class="n">{{ $b->tercek }}</td><td class="n">{{ $b->terlewat }}</td><td class="n">{{ $persen($b->persen) }}</td><td class="n">{{ $b->temuan }}</td></tr>@endforeach</tbody>
         <tfoot><tr><td colspan="2">Jumlah</td><td class="n">{{ $r->target }}</td><td class="n">{{ $r->tercek }}</td><td class="n">{{ $r->terlewat }}</td><td class="n">{{ $persen($r->persen) }}</td><td class="n">{{ $r->temuan->count() }}</td></tr></tfoot></table>
 
-    <h2>C. Kelengkapan harian (titik dicek / wajib)</h2>
+    <h2>C. Kelengkapan harian (pengecekan dilakukan / wajib)</h2>
     <table><thead><tr><th>Tanggal</th>@foreach ($r->harian->first()->shift as $k => $x)<th class="t">{{ ucfirst($k) }}</th>@endforeach</tr></thead>
         <tbody>@foreach ($r->harian as $h)<tr><td>{{ $h->tanggal->translatedFormat('l, j M Y') }}</td>@foreach ($h->shift as $x)<td class="t {{ $x->selesai && $x->tercek < $x->target ? 'kurang' : '' }}">{{ $x->selesai ? "{$x->tercek} / {$x->target}" : '-' }}</td>@endforeach</tr>@endforeach</tbody></table>
     <p class="ket">Sel berwarna: ada titik yang terlewat. Tanda "-": shift belum selesai atau belum ada data.</p>
@@ -67,8 +68,8 @@
 
     @if ($scan)
         <div class="lampiran"><h2>Lampiran. Log scan</h2>
-        <table style="font-size:8.5pt"><thead><tr><th>Waktu scan</th><th>Shift</th><th>Titik</th><th>Petugas</th><th>Lokasi</th><th>Kondisi</th></tr></thead>
-            <tbody>@foreach ($scan as $s)<tr><td>{{ $s->waktu->format('d/m/Y H.i') }}</td><td>{{ $s->shift_label }}</td><td>{{ $s->titik->nama }}</td><td>{{ $s->petugas->name }}</td><td>{{ config("sikawal.gps.{$s->gps}.label") }}{{ $s->jarak !== null ? ', '.$angka($s->jarak).' m' : '' }}</td><td>{{ $s->status === 'temuan' ? 'Ada temuan' : 'Aman' }}</td></tr>@endforeach</tbody></table></div>
+        <table style="font-size:8.5pt"><thead><tr><th>Waktu scan</th><th>Shift, cek ke</th><th>Titik</th><th>Petugas</th><th>Lokasi</th><th>Kondisi</th></tr></thead>
+            <tbody>@foreach ($scan as $s)<tr><td>{{ $s->waktu->format('d/m/Y H.i') }}</td><td>{{ $s->shift_putaran }}</td><td>{{ $s->titik->nama }}</td><td>{{ $s->petugas->name }}</td><td>{{ config("sikawal.gps.{$s->gps}.label") }}{{ $s->jarak !== null ? ', '.$angka($s->jarak).' m' : '' }}</td><td>{{ $s->status === 'temuan' ? 'Ada temuan' : 'Aman' }}</td></tr>@endforeach</tbody></table></div>
     @endif
 </div>
 </body>

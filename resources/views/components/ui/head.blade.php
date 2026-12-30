@@ -11,6 +11,34 @@
 <meta name="theme-color" content="{{ $brand[800] }}">
 <link rel="icon" type="image/png" href="{{ asset(config('ui.logo.pin')) }}">
 <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
+<link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ config('ui.name') }}">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+    // Aplikasi bisa di-install (PWA). Butuh https, kecuali di localhost.
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register(@js(asset('sw.js'))).catch(() => {}));
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__pasang = e; document.dispatchEvent(new Event('pasang-siap')); });
+    document.addEventListener('alpine:init', () => {
+        const mandiri = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        Alpine.store('pasang', {
+            bisa: !!window.__pasang, ios: ios && !mandiri, mandiri, petunjuk: false,
+            get tampil() { return !this.mandiri && (this.bisa || this.ios); },
+            async pasang() {
+                if (window.__pasang) {
+                    window.__pasang.prompt();
+                    const { outcome } = await window.__pasang.userChoice;
+                    window.__pasang = null; this.bisa = false;
+                    if (outcome === 'accepted') this.mandiri = true;
+                } else if (this.ios) { this.petunjuk = true; setTimeout(() => lucide.createIcons(), 0); }
+            },
+        });
+        document.addEventListener('pasang-siap', () => { Alpine.store('pasang').bisa = true; });
+        addEventListener('appinstalled', () => { Alpine.store('pasang').mandiri = true; });
+    });
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family={{ str_replace(' ', '+', $font) }}:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>

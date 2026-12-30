@@ -13,6 +13,7 @@
             <div class="truncate font-bold">{{ auth()->user()->name }}</div>
             <div class="truncate text-xs text-brand-200">{{ collect([auth()->user()->regu, 'NIP '.auth()->user()->nip])->filter()->implode(', ') }}</div>
         </div>
+        <x-pasang-aplikasi tampilan="ikon" />
         @if (auth()->user()->bisa('dashboard.lihat'))<a href="{{ route('dashboard') }}" class="grid h-11 w-11 place-items-center rounded-xl text-brand-100 hover:bg-white/10" aria-label="Buka dashboard"><i data-lucide="layout-dashboard" class="h-5 w-5"></i></a>@endif
         <a href="{{ route('akun.index') }}" class="grid h-11 w-11 place-items-center rounded-xl text-brand-100 hover:bg-white/10" aria-label="Ganti password"><i data-lucide="key-round" class="h-5 w-5"></i></a>
         <form method="POST" action="{{ route('logout') }}" data-judul="Keluar dari akun?" data-confirm="Progres patroli Anda tetap tersimpan." data-tombol="Keluar" data-tipe="info">@csrf
@@ -37,6 +38,7 @@
 @endunless
 
 <x-ui.dialogs />
+<x-pasang-petunjuk />
 <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
 @stack('scripts')
 </body>

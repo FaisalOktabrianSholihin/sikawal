@@ -15,7 +15,7 @@
             <div class="mt-5 grid place-items-center rounded-xl bg-slate-100 py-14 text-sm text-slate-500"><span class="flex items-center gap-2"><i data-lucide="image-off" class="h-5 w-5"></i>Tidak ada foto</span></div>
         @endif
         <dl class="mt-6 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-            @foreach (['Jenis' => $t->kategori, 'Titik' => "{$t->titik->nama} ({$t->titik->kode})", 'Petugas' => $t->petugas->name, 'Shift' => $t->shift_label, 'Waktu' => $t->waktu->translatedFormat('l, j F Y').' pukul '.$t->waktu->format('H.i'), 'Lokasi' => $g['label'].($t->jarak !== null ? ', '.number_format($t->jarak, 0, ',', '.').' m dari titik' : '')] as $l => $v)
+            @foreach (['Jenis' => $t->kategori, 'Titik' => "{$t->titik->nama} ({$t->titik->kode})", 'Petugas' => $t->petugas->name, 'Shift' => $t->shift_putaran, 'Waktu' => $t->waktu->translatedFormat('l, j F Y').' pukul '.$t->waktu->format('H.i'), 'Lokasi' => $g['label'].($t->jarak !== null ? ', '.number_format($t->jarak, 0, ',', '.').' m dari titik' : '')] as $l => $v)
                 <div><dt class="text-slate-500">{{ $l }}</dt><dd class="mt-0.5 font-semibold">{{ $v }}</dd></div>
             @endforeach
         </dl>

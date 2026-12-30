@@ -19,14 +19,14 @@
             @foreach ($data as $s)
                 @php $g = config("sikawal.gps.{$s->gps}"); $jarak = $s->jarak !== null ? number_format($s->jarak, 0, ',', '.').' m' : null;
                     $detail = [
-                        'titik' => $s->titik->nama, 'waktu' => $s->waktu->translatedFormat('l, j F Y').' pukul '.$s->waktu->format('H.i'), 'petugas' => $s->petugas->name, 'shift' => $s->shift_label,
+                        'titik' => $s->titik->nama, 'waktu' => $s->waktu->translatedFormat('l, j F Y').' pukul '.$s->waktu->format('H.i'), 'petugas' => $s->petugas->name, 'shift' => $s->shift_putaran,
                         'gps' => $g['label'].($jarak ? ", {$jarak} dari titik" : '').($s->akurasi ? " (akurasi ±{$s->akurasi} m)" : ''), 'kondisi' => $s->status === 'temuan' ? 'Ada temuan' : 'Aman',
                         'catatan' => $s->catatan ?: 'Tidak ada catatan', 'foto' => $s->foto ? route('foto', $s->foto) : null, 'temuan' => $s->temuan && auth()->user()->bisa('temuan.lihat') ? route('temuan.show', $s->temuan->id) : null,
                     ]; @endphp
                 <tr class="hover:bg-slate-50/70">
                     <td class="whitespace-nowrap px-5 py-3 tabular-nums"><span class="font-semibold">{{ $s->waktu->format('H.i') }}</span><span class="block text-xs text-slate-500">{{ $s->waktu->translatedFormat('j M Y') }}</span></td>
                     <td class="px-5 py-3"><span class="whitespace-nowrap font-semibold">{{ $s->titik->nama }}</span><span class="block text-xs text-slate-500">{{ $s->titik->kode }}</span></td>
-                    <td class="px-5 py-3">{{ $s->shift_label }}</td>
+                    <td class="whitespace-nowrap px-5 py-3">{{ $s->shift_label }}<span class="block text-xs text-slate-500">Cek ke-{{ $s->putaran }}</span></td>
                     <td class="whitespace-nowrap px-5 py-3">{{ $s->petugas->name }}</td>
                     <td class="whitespace-nowrap px-5 py-3"><x-ui.badge :color="$g['warna']">{{ $g['label'] }}{{ $jarak ? ', '.$jarak : '' }}</x-ui.badge></td>
                     <td class="px-5 py-3"><x-status-scan :scan="$s" /></td>

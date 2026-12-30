@@ -17,4 +17,10 @@ trait PunyaShift
     {
         return Attribute::get(fn () => ucfirst($this->shift));
     }
+
+    /** "Pagi, cek ke-2" (untuk tabel yang punya kolom putaran). */
+    protected function shiftPutaran(): Attribute
+    {
+        return Attribute::get(fn () => ucfirst($this->shift).($this->putaran ? ", cek ke-{$this->putaran}" : ''));
+    }
 }

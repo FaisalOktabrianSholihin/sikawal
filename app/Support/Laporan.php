@@ -20,8 +20,9 @@ class Laporan
     public function kelengkapan(): object
     {
         $titik = Titik::with('periode')->when($this->titik, fn ($q) => $q->whereKey($this->titik))->orderBy('urutan')->orderBy('id')->get();
-        $ada = Scan::periode($this->dari, $this->sampai, $this->shift, $this->titik)->toBase()->get(['tanggal', 'shift', 'titik_id'])
-            ->mapWithKeys(fn ($s) => [substr($s->tanggal, 0, 10)."|{$s->shift}|{$s->titik_id}" => true]);
+        // Putaran yang sudah dicek untuk tiap titik pada tiap shift
+        $ada = Scan::periode($this->dari, $this->sampai, $this->shift, $this->titik)->toBase()->get(['tanggal', 'shift', 'titik_id', 'putaran'])
+            ->groupBy(fn ($s) => substr($s->tanggal, 0, 10)."|{$s->shift}|{$s->titik_id}")->map(fn ($g) => $g->pluck('putaran')->unique()->all());
 
         $target = $tercek = [];
         $harian = collect();
@@ -31,14 +32,14 @@ class Laporan
                 $jadwal = Shift::jadwal($key, $tgl);
                 $wajib = $jadwal->selesai_pada <= now() ? $titik->filter(fn ($t) => $t->wajibPada($jadwal)) : collect();
                 $n = 0;
+                $kali = $jadwal->jumlah_putaran;
                 foreach ($wajib as $t) {
-                    $target[$t->id] = ($target[$t->id] ?? 0) + 1;
-                    if (isset($ada[$tgl->toDateString()."|{$key}|{$t->id}"])) {
-                        $tercek[$t->id] = ($tercek[$t->id] ?? 0) + 1;
-                        $n++;
-                    }
+                    $dicek = count(array_filter($ada[$tgl->toDateString()."|{$key}|{$t->id}"] ?? [], fn ($p) => $p <= $kali));
+                    $target[$t->id] = ($target[$t->id] ?? 0) + $kali;
+                    $tercek[$t->id] = ($tercek[$t->id] ?? 0) + $dicek;
+                    $n += $dicek;
                 }
-                $baris[$key] = (object) ['selesai' => $wajib->isNotEmpty(), 'target' => $wajib->count(), 'tercek' => $n];
+                $baris[$key] = (object) ['selesai' => $wajib->isNotEmpty(), 'target' => $wajib->count() * $kali, 'tercek' => $n];
             }
             $harian->push((object) ['tanggal' => $tgl->copy(), 'shift' => $baris]);
         }

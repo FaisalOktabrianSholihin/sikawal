@@ -7,7 +7,7 @@
 <form method="POST" action="{{ route('petugas.simpan') }}" enctype="multipart/form-data" @submit="kirim($event)"
       x-data="kondisi({ status: @js(old('status', '')), cap: @js([$titik->nama, $waktu->translatedFormat('j M Y').' '.$waktu->format('H.i').', '.auth()->user()->name, $scan->lat ? round($scan->lat, 6).', '.round($scan->lng, 6) : 'Tanpa GPS']) })">
     @csrf
-    <p class="text-sm font-semibold text-brand-700">QR terverifikasi pukul {{ $waktu->format('H.i') }}</p>
+    <p class="text-sm font-semibold text-brand-700">QR terverifikasi pukul {{ $waktu->format('H.i') }}, shift {{ $patroli->shift_label }}, cek ke-{{ $scan->cek ?? 1 }}</p>
     <h1 class="mt-1 text-2xl font-extrabold">{{ $titik->nama }}</h1>
     <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-500">
         <x-ui.badge :color="$g['warna']" dot>{{ $g['label'] }}</x-ui.badge>

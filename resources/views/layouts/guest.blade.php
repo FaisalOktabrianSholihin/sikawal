@@ -79,6 +79,7 @@
     </section>
 </div>
 <x-ui.dialogs />
+<x-pasang-petunjuk />
 <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
 @stack('scripts')
 </body>

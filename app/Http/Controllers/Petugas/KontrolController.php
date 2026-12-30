@@ -20,12 +20,16 @@ use Illuminate\Validation\Rule;
 
 class KontrolController extends Controller
 {
-    /** Pilih shift, atau progres patroli bila shift sudah dimulai. */
+    /** Tombol mulai patroli, atau progres patroli bila sudah dimulai. Shift selalu mengikuti jam saat ini. */
     public function beranda(Request $request)
     {
         $patroli = Patroli::aktif($request->user());
         if (! $patroli) {
-            return view('petugas.mulai', ['shift' => Shift::pilihan()]);
+            return view('petugas.mulai', ['shift' => Shift::sekarang()]);
+        }
+
+        if ($pesan = $patroli->pesanPindah()) {
+            $request->session()->now('sukses', $pesan);
         }
 
         return view('petugas.beranda', ['shift' => $patroli->jadwal(), 'progres' => Shift::progres($patroli->jadwal())]);
@@ -33,18 +37,14 @@ class KontrolController extends Controller
 
     public function mulai(Request $request)
     {
-        $pilih = Shift::pilihan()->firstWhere('key', $request->input('shift'));
-        if (! $pilih || ! $pilih->bisa) {
-            return back()->with('gagal', 'Shift itu belum bisa dimulai sekarang.');
-        }
-        Patroli::mulaiShift($request->user(), $pilih);
+        $p = Patroli::aktif($request->user()) ?? Patroli::mulaiShift($request->user(), Shift::sekarang());
 
-        return redirect()->route('petugas.beranda')->with('sukses', "Patroli shift {$pilih->label} dimulai.");
+        return redirect()->route('petugas.beranda')->with('sukses', "Patroli shift {$p->shift_label} dimulai.");
     }
 
     public function akhiri(Request $request)
     {
-        Patroli::aktif($request->user())?->update(['selesai' => now()]);
+        Patroli::where('user_id', $request->user()->id)->whereNull('selesai')->update(['selesai' => now()]);
         $request->session()->forget('scan_valid');
 
         return redirect()->route('petugas.beranda')->with('sukses', 'Patroli diakhiri. Terima kasih.');
@@ -52,11 +52,12 @@ class KontrolController extends Controller
 
     public function scan(Request $request)
     {
-        if (! $patroli = Patroli::aktif($request->user())) {
-            return redirect()->route('petugas.beranda')->with('gagal', 'Pilih shift dulu sebelum memindai.');
+        $patroli = Patroli::aktifAtauMulai($request->user());
+        if ($pesan = $patroli->pesanPindah()) {
+            $request->session()->now('sukses', $pesan);
         }
 
-        return view('petugas.scan', ['simulasi' => config('sikawal.simulasi') ? Shift::progres($patroli->jadwal())->whereNull('scan')->pluck('titik') : collect()]);
+        return view('petugas.scan', ['simulasi' => config('sikawal.simulasi') ? Shift::progres($patroli->jadwal())->reject->lengkap->pluck('titik') : collect()]);
     }
 
     /** Memeriksa token QR dan koordinat. Balasan JSON: {url} bila sah, {pesan} bila tidak. */
@@ -68,7 +69,7 @@ class KontrolController extends Controller
         ]);
         $tolak = fn (string $pesan, int $kode = 422) => response()->json(['pesan' => $pesan], $kode);
 
-        if (! $patroli = Patroli::aktif($request->user())) {
+        if (! $patroli = Patroli::aktifAtauMulai($request->user())) {
             return $tolak('Shift sudah berakhir. Mulai shift lagi dari beranda.');
         }
         $token = Str::after($data['token'], 'SIKAWAL:');
@@ -77,9 +78,11 @@ class KontrolController extends Controller
             return $tolak('QR ini bukan QR titik patroli SIKAWAL, atau sudah diganti.');
         }
         $sudah = $this->sudahDicek($titik, $patroli);
-        if ($sudah) {
-            return $tolak("{$titik->nama} sudah dicek pukul {$sudah->waktu->format('H.i')} oleh {$sudah->petugas->name}.");
+        $wajib = $patroli->jadwal()->jumlah_putaran;
+        if ($sudah->count() >= $wajib) {
+            return $tolak("{$titik->nama} sudah dicek {$wajib} kali pada shift ini (pukul ".$sudah->map(fn ($s) => $s->waktu->format('H.i'))->implode(', ').'). Lanjutkan ke titik lain.');
         }
+        $ke = $sudah->count() + 1;
 
         $atur = Pengaturan::semua();
         $jarak = isset($data['lat']) ? Jarak::meter($data['lat'], $data['lng'], $titik->lat, $titik->lng) : null;
@@ -91,21 +94,21 @@ class KontrolController extends Controller
         }
 
         $request->session()->put('scan_valid', [
-            'patroli_id' => $patroli->id, 'titik_id' => $titik->id, 'waktu' => now()->toDateTimeString(), 'jarak' => $jarak, 'gps' => $gps,
+            'patroli_id' => $patroli->id, 'titik_id' => $titik->id, 'cek' => $ke, 'waktu' => now()->toDateTimeString(), 'jarak' => $jarak, 'gps' => $gps,
             'akurasi' => isset($data['akurasi']) ? (int) round($data['akurasi']) : null, 'lat' => $data['lat'] ?? null, 'lng' => $data['lng'] ?? null,
         ]);
 
-        return response()->json(['url' => route('petugas.kondisi'), 'titik' => $titik->nama]);
+        return response()->json(['url' => route('petugas.kondisi'), 'titik' => $titik->nama, 'cek' => $ke]);
     }
 
     public function kondisi(Request $request)
     {
-        [$scan, $titik] = $this->scanValid($request);
+        [$scan, $titik, $patroli] = $this->scanValid($request);
         if (! $scan) {
             return redirect()->route('petugas.scan')->with('gagal', 'Pindai QR di lokasi dulu.');
         }
 
-        return view('petugas.kondisi', ['scan' => (object) $scan, 'titik' => $titik, 'fotoWajib' => Pengaturan::semua()['foto_wajib']]);
+        return view('petugas.kondisi', ['scan' => (object) $scan, 'titik' => $titik, 'patroli' => $patroli, 'fotoWajib' => Pengaturan::semua()['foto_wajib']]);
     }
 
     public function simpan(Request $request)
@@ -135,27 +138,39 @@ class KontrolController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($scan, $patroli, $request, $data, $foto, $temuan) {
+            $tersimpan = DB::transaction(function () use ($scan, $patroli, $request, $data, $foto, $temuan, $titik) {
+                $sudah = $this->sudahDicek($titik, $patroli);
+                // Tombol kirim tertekan dua kali untuk QR yang sama, atau jumlah cek sudah dipenuhi rekan lain
+                if ($sudah->contains(fn ($s) => $s->waktu->toDateTimeString() === $scan['waktu'] && $s->user_id === $request->user()->id)
+                    || $sudah->count() >= $patroli->jadwal()->jumlah_putaran) {
+                    return false;
+                }
                 $baru = Scan::create([
                     ...$scan, 'user_id' => $request->user()->id, 'tanggal' => $patroli->tanggal, 'shift' => $patroli->shift,
-                    'status' => $data['status'], 'catatan' => $data['catatan'] ?? null, 'foto' => $foto,
+                    'putaran' => $sudah->count() + 1, 'status' => $data['status'], 'catatan' => $data['catatan'] ?? null, 'foto' => $foto,
                 ]);
                 if ($temuan) {
                     $t = Temuan::create(['scan_id' => $baru->id, 'kategori' => $data['kategori'], 'tingkat' => $data['tingkat']]);
                     $t->riwayat()->create(['user_id' => $request->user()->id, 'status' => 'baru', 'catatan' => 'Temuan dilaporkan dari lokasi.', 'waktu' => now()]);
                 }
+
+                return true;
             });
+        } catch (UniqueConstraintViolationException) {
+            $tersimpan = false;   // dua kiriman untuk titik yang sama tiba bersamaan
         } catch (\Throwable $e) {
             if ($foto) {
                 Storage::disk('local')->delete("patroli/{$foto}");
             }
-            // Dua petugas mengirim titik yang sama pada saat bersamaan, atau tombol kirim tertekan dua kali
-            if ($e instanceof UniqueConstraintViolationException) {
-                $request->session()->forget('scan_valid');
-
-                return redirect()->route('petugas.beranda')->with('gagal', "{$titik->nama} sudah dicek pada shift ini.");
-            }
             throw $e;
+        }
+        if (! $tersimpan) {
+            if ($foto) {
+                Storage::disk('local')->delete("patroli/{$foto}");
+            }
+            $request->session()->forget('scan_valid');
+
+            return redirect()->route('petugas.beranda')->with('gagal', "{$titik->nama} sudah tercatat. Lanjutkan ke titik lain.");
         }
         $request->session()->forget('scan_valid');
 
@@ -171,18 +186,21 @@ class KontrolController extends Controller
 
     /* ------------------------------------------------------------------ */
 
-    private function sudahDicek(Titik $titik, Patroli $patroli): ?Scan
+    /** Cek yang sudah dilakukan untuk titik ini pada shift ini. */
+    private function sudahDicek(Titik $titik, Patroli $patroli)
     {
-        return Scan::with('petugas')->where('titik_id', $titik->id)->where('tanggal', $patroli->tanggal->toDateString())->where('shift', $patroli->shift)->first();
+        return Scan::where('titik_id', $titik->id)->where('tanggal', $patroli->tanggal->toDateString())
+            ->where('shift', $patroli->shift)->orderBy('putaran')->get();
     }
 
     /** Hasil pemindaian yang sudah lolos pemeriksaan dan masih berlaku: [scan, titik, patroli]. */
     private function scanValid(Request $request): array
     {
         $scan = $request->session()->get('scan_valid');
-        $patroli = $scan ? Patroli::aktif($request->user()) : null;
+        // Scan ikut shift saat QR dipindai, walau formulirnya baru dikirim setelah shift berganti
+        $patroli = $scan ? Patroli::where('user_id', $request->user()->id)->find($scan['patroli_id'] ?? 0) : null;
         $titik = $scan ? Titik::where('aktif', true)->find($scan['titik_id']) : null;
-        $berlaku = $patroli?->id === ($scan['patroli_id'] ?? 0) && $titik
+        $berlaku = $patroli && $titik
             && Carbon::parse($scan['waktu'])->addMinutes(config('sikawal.batas_formulir_menit'))->isFuture();
 
         return $berlaku ? [$scan, $titik, $patroli] : [null, null, null];

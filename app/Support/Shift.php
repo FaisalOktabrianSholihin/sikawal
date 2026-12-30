@@ -33,7 +33,8 @@ class Shift
             $selesai->addDay();
         }
 
-        return (object) [...(array) $s, 'tanggal' => $tanggal->copy()->startOfDay(), 'mulai_pada' => $mulai, 'selesai_pada' => $selesai];
+        // Berapa kali setiap titik wajib dicek pada shift ini; jamnya bebas selama shift berjalan
+        return (object) [...(array) $s, 'tanggal' => $tanggal->copy()->startOfDay(), 'mulai_pada' => $mulai, 'selesai_pada' => $selesai, 'jumlah_putaran' => Pengaturan::jumlahPutaran($key, $mulai)];
     }
 
     /** Shift yang sedang berjalan. Bila ada jeda antar shift, shift terakhir yang dimulai. */
@@ -44,28 +45,31 @@ class Shift
             ->filter(fn ($j) => $j->mulai_pada <= now())->sortByDesc(fn ($j) => $j->mulai_pada->timestamp)->first();
     }
 
-    /** Shift berikutnya untuk dipilih petugas; `bisa` = sudah boleh dimulai. */
-    public static function pilihan(): Collection
-    {
-        return self::semua()->keys()->map(function ($key) {
-            foreach ([today()->subDay(), today(), today()->addDay()] as $tgl) {
-                $j = self::jadwal($key, $tgl);
-                if (now() < $j->selesai_pada) {
-                    $j->bisa = now() >= $j->mulai_pada->copy()->subMinutes(config('sikawal.toleransi_menit'));
-
-                    return $j;
-                }
-            }
-        });
-    }
-
-    /** Kondisi setiap titik wajib pada satu shift: [{titik, scan|null}]. */
+    /**
+     * Kondisi setiap titik wajib pada satu shift:
+     * [{titik, semua: [1 => scan|null, 2 => ...], dicek: jumlah cek, wajib: jumlah putaran, lengkap: bool, temuan: bool, scan: cek terakhir|null}]
+     */
     public static function progres(object $jadwal): Collection
     {
-        $scan = Scan::with('petugas')->where('tanggal', $jadwal->tanggal->toDateString())->where('shift', $jadwal->key)->get()->keyBy('titik_id');
+        $scan = Scan::with('petugas')->where('tanggal', $jadwal->tanggal->toDateString())->where('shift', $jadwal->key)->orderBy('putaran')->get()
+            ->groupBy('titik_id')->map(fn ($g) => $g->keyBy('putaran'));
 
         return Titik::with('periode')->orderBy('urutan')->orderBy('id')->get()
             ->filter(fn ($t) => $t->wajibPada($jadwal))
-            ->map(fn ($t) => (object) ['titik' => $t, 'scan' => $scan[$t->id] ?? null])->values();
+            ->map(function ($t) use ($scan, $jadwal) {
+                $semua = collect(range(1, $jadwal->jumlah_putaran))->mapWithKeys(fn ($k) => [$k => $scan[$t->id][$k] ?? null]);
+                $ada = $semua->filter();
+
+                return (object) [
+                    'titik' => $t, 'semua' => $semua, 'dicek' => $ada->count(), 'wajib' => $jadwal->jumlah_putaran,
+                    'lengkap' => $ada->count() >= $jadwal->jumlah_putaran, 'temuan' => $ada->contains('status', 'temuan'), 'scan' => $ada->last(),
+                ];
+            })->values();
+    }
+
+    /** Titik yang sebaiknya dicek berikutnya: yang paling sedikit dicek, lalu menurut urutan patroli. */
+    public static function berikutnya(Collection $progres): ?object
+    {
+        return $progres->reject->lengkap->sortBy([['dicek', 'asc']])->first();
     }
 }

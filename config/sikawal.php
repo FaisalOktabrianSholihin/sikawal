@@ -46,8 +46,6 @@ return [
         'laporan.lihat' => 'laporan.index', 'titik.lihat' => 'titik.index', 'pengguna.lihat' => 'pengguna.index', 'role.kelola' => 'role.index', 'pengaturan.kelola' => 'pengaturan.index',
     ],
 
-    // Shift boleh dimulai sekian menit sebelum jamnya, dan boleh diselesaikan sekian menit setelahnya
-    'toleransi_menit' => 30,
 
     // Setelah QR terbaca, formulir harus dikirim dalam sekian menit
     'batas_formulir_menit' => 15,

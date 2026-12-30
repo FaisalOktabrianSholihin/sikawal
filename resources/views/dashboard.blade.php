@@ -3,7 +3,7 @@
 @section('subtitle', 'Kondisi patroli saat ini, diperbarui otomatis setiap 30 detik')
 
 @section('content')
-@php $cek = $progres->whereNotNull('scan')->count(); $sisa = $progres->count() - $cek; $desimal = fn ($n) => $n === null ? '-' : rtrim(rtrim(number_format($n, 1, ',', '.'), '0'), ','); @endphp
+@php $cek = $progres->where('lengkap', true)->count(); $sisa = $progres->count() - $cek; $desimal = fn ($n) => $n === null ? '-' : rtrim(rtrim(number_format($n, 1, ',', '.'), '0'), ','); @endphp
 <div class="space-y-6">
     {{-- Isi #live diganti otomatis oleh skrip di bawah --}}
     <div id="live" class="space-y-6">
@@ -14,8 +14,8 @@
                     <h2 class="mt-1 text-3xl font-extrabold sm:text-4xl">Shift {{ $shift->label }}, <span class="whitespace-nowrap">{{ $shift->jam }}</span></h2>
                     <p class="mt-3 max-w-md text-brand-100">
                         @if ($progres->isEmpty())<strong class="text-white">Belum ada titik patroli.</strong> Tambahkan lewat menu Titik Patroli & QR.
-                        @elseif ($sisa)<strong class="text-white">{{ $sisa }} titik belum dicek.</strong> Shift berakhir {{ $shift->selesai_pada->diffForHumans(now(), ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2, 'minimumUnit' => 'minute', 'join' => ' ']) }} lagi.
-                        @else <strong class="text-white">Semua titik sudah dicek</strong> pada shift ini.@endif
+                        @elseif ($sisa)<strong class="text-white">{{ $sisa }} titik belum lengkap.</strong> Sudah {{ $progres->sum('dicek') }} dari {{ $progres->sum('wajib') }} pengecekan (tiap titik {{ $shift->jumlah_putaran }} kali). Shift berakhir {{ $shift->selesai_pada->diffForHumans(now(), ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2, 'minimumUnit' => 'minute', 'join' => ' ']) }} lagi.
+                        @else <strong class="text-white">Semua titik sudah dicek {{ $shift->jumlah_putaran }} kali</strong> pada shift ini.@endif
                     </p>
                     <dl class="mt-6 text-sm"><dt class="text-brand-200">Petugas shift ini</dt>
                         <dd class="mt-2 flex flex-wrap gap-2">
@@ -28,13 +28,13 @@
         </section>
 
         <div class="grid gap-6 xl:grid-cols-5">
-            <x-ui.card title="Titik patroli shift ini" :subtitle="$cek.' dari '.$progres->count().' sudah dicek'" icon="map-pinned" :flush="true" class="xl:col-span-3">
+            <x-ui.card title="Titik patroli shift ini" :subtitle="$cek.' dari '.$progres->count().' titik sudah dicek '.$shift->jumlah_putaran.' kali'" icon="map-pinned" :flush="true" class="xl:col-span-3">
                 <ul class="grid sm:grid-cols-2">
                     @foreach ($progres as $p)
                         <li class="flex items-center gap-3 border-b border-slate-100 px-6 py-3.5">
                             <span class="w-10 shrink-0 text-sm font-semibold tabular-nums {{ $p->scan ? 'text-slate-700' : 'text-slate-400' }}">{{ $p->scan ? $p->scan->waktu->format('H.i') : '--.--' }}</span>
                             <span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">{{ $p->titik->nama }}</span><span class="block truncate text-xs text-slate-500">{{ $p->scan->petugas->name ?? 'Area '.$p->titik->area }}</span></span>
-                            <x-status-scan :scan="$p->scan" />
+                            <x-putaran :p="$p" />
                         </li>
                     @endforeach
                 </ul>
@@ -57,7 +57,7 @@
     </div>
 
     <div class="grid gap-6 xl:grid-cols-5">
-        <x-ui.card title="Kelengkapan patroli 14 hari terakhir" subtitle="Persentase titik yang dicek dari semua titik wajib, tiga shift per hari" icon="chart-column" class="xl:col-span-3">
+        <x-ui.card title="Kelengkapan patroli 14 hari terakhir" subtitle="Persentase pengecekan yang dilakukan dari semua pengecekan wajib (titik × jumlah cek)" icon="chart-column" class="xl:col-span-3">
             <div class="h-64"><canvas id="grafik" role="img" aria-label="Grafik batang kelengkapan patroli per hari"></canvas></div>
             <details class="mt-4 text-sm"><summary class="cursor-pointer font-semibold text-brand-700">Lihat sebagai tabel</summary>
                 <table class="mt-3 w-full text-left"><thead class="text-slate-500"><tr><th class="py-1 font-medium">Tanggal</th><th class="text-right font-medium">Dicek</th><th class="text-right font-medium">Wajib</th><th class="text-right font-medium">Kelengkapan</th></tr></thead>
@@ -66,7 +66,7 @@
         </x-ui.card>
         <x-ui.card title="Bulan ini" :subtitle="now()->translatedFormat('F Y').', shift yang sudah selesai'" icon="calendar-check" class="xl:col-span-2">
             <dl class="divide-y divide-slate-100 text-sm">
-                @foreach ([['Kelengkapan patroli', $desimal($bulan->persen).'%'], ['Titik dicek', number_format($bulan->tercek, 0, ',', '.').' dari '.number_format($bulan->target, 0, ',', '.')], ['Titik terlewat', number_format($bulan->terlewat, 0, ',', '.')], ['Temuan dilaporkan', $bulanTemuan], ['Scan di luar radius atau tanpa GPS', $bulanLuar]] as [$l, $n])
+                @foreach ([['Kelengkapan patroli', $desimal($bulan->persen).'%'], ['Pengecekan dilakukan', number_format($bulan->tercek, 0, ',', '.').' dari '.number_format($bulan->target, 0, ',', '.')], ['Pengecekan terlewat', number_format($bulan->terlewat, 0, ',', '.')], ['Temuan dilaporkan', $bulanTemuan], ['Scan di luar radius atau tanpa GPS', $bulanLuar]] as [$l, $n])
                     <div class="flex items-baseline justify-between gap-4 py-3.5 first:pt-0"><dt class="text-slate-600">{{ $l }}</dt><dd class="{{ $loop->first ? 'text-2xl' : 'text-base' }} font-extrabold tabular-nums">{{ $n }}</dd></div>
                 @endforeach
             </dl>
@@ -85,7 +85,7 @@
         data: { labels: grafik.map(g => g.label), datasets: [{ data: grafik.map(g => g.persen), backgroundColor: gaya.getPropertyValue('--b600'), hoverBackgroundColor: gaya.getPropertyValue('--b800'), borderRadius: { topLeft: 4, topRight: 4 }, maxBarThickness: 24 }] },
         options: {
             maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { label: c => `${String(c.raw).replace('.', ',')}% (${grafik[c.dataIndex].tercek} dari ${grafik[c.dataIndex].target} titik)` } } },
+            plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { label: c => `${String(c.raw).replace('.', ',')}% (${grafik[c.dataIndex].tercek} dari ${grafik[c.dataIndex].target} pengecekan)` } } },
             scales: { y: { min: 0, max: 100, ticks: { stepSize: 25, callback: v => v + '%', color: '#64748b' }, grid: { color: '#eef2f0' }, border: { display: false } }, x: { grid: { display: false }, ticks: { color: '#64748b', maxRotation: 0, autoSkipPadding: 12 } } },
         },
     });

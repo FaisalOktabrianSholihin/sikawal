@@ -31,7 +31,7 @@
             </div>@endif
         </div>
         <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-slate-100 pt-6 sm:grid-cols-3 lg:grid-cols-5">
-            @foreach ([['Kelengkapan', $persen($r->persen)], ['Titik wajib dicek', $angka($r->target)], ['Sudah dicek', $angka($r->tercek)], ['Terlewat', $angka($r->terlewat)], ['Temuan', $angka($r->temuan->count())]] as [$l, $n])
+            @foreach ([['Kelengkapan', $persen($r->persen)], ['Pengecekan wajib', $angka($r->target)], ['Sudah dicek', $angka($r->tercek)], ['Terlewat', $angka($r->terlewat)], ['Temuan', $angka($r->temuan->count())]] as [$l, $n])
                 <div><dt class="text-sm text-slate-500">{{ $l }}</dt><dd class="mt-1 text-2xl font-extrabold tabular-nums">{{ $n }}</dd></div>
             @endforeach
         </dl>
@@ -55,7 +55,7 @@
             @foreach ($r->perPetugas as $b)<tr><td class="whitespace-nowrap px-5 py-3"><span class="font-semibold">{{ $b->petugas->name }}</span><span class="block text-xs text-slate-500">{{ $b->petugas->nip }}</span></td>@foreach ([$b->hari, $b->scan, $b->temuan, $b->luar] as $n)<td class="px-5 py-3 text-right tabular-nums">{{ $angka($n) }}</td>@endforeach</tr>@endforeach
         </x-ui.table>@endif
     </section>
-    <p class="text-sm text-slate-500">Shift yang masih berjalan belum dihitung dalam kelengkapan.</p>
+    <p class="text-sm text-slate-500">Pengecekan wajib = jumlah titik × jumlah cek tiap shift ({{ $putaranTeks }}). Shift yang masih berjalan belum dihitung.</p>
 </div>
 @endsection
 

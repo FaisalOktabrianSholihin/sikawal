@@ -18,7 +18,7 @@ class Temuan extends Model
 
     protected $attributes = ['status' => 'baru'];
 
-    private const DARI_SCAN = ['titik', 'petugas', 'waktu', 'catatan', 'foto', 'gps', 'jarak', 'shift_label'];
+    private const DARI_SCAN = ['titik', 'petugas', 'waktu', 'catatan', 'foto', 'gps', 'jarak', 'shift_label', 'shift_putaran', 'putaran'];
 
     protected static function booted(): void
     {
